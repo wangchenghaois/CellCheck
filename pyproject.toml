@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cellcheck-virtual-cell"
+version = "0.1.0"
+description = "Transparent diagnostics for single-cell perturbation prediction models"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "CellCheck contributors" }]
+keywords = ["virtual-cell", "perturb-seq", "single-cell", "bioinformatics", "benchmark"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+  "anndata>=0.10,<0.13",
+  "numpy>=1.24",
+  "pandas>=2.0",
+  "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "build>=1", "twine>=5"]
+
+[project.scripts]
+cellcheck = "cellcheck.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cellcheck"]
+
+[tool.hatch.build]
+exclude = [
+  "/.venv",
+  "/.uv-cache",
+  "/.uv-python",
+  "/dist",
+  "/build",
+  "**/__pycache__",
+  "**/*.egg-info",
+  "**/.pytest_cache",
+  "**/.ruff_cache",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+

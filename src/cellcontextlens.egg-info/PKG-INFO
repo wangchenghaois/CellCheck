@@ -1,0 +1,101 @@
+Metadata-Version: 2.4
+Name: cellcontextlens
+Version: 0.1.0
+Summary: A lightweight diagnostic report for virtual-cell perturbation predictions
+Author: CellContextLens contributors
+License: MIT
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+License-File: LICENSE
+Dynamic: license-file
+
+# CellContextLens
+
+**A small, transparent diagnostic report for virtual-cell perturbation predictions.**
+
+CellContextLens compares observed and predicted gene-level perturbation effects and highlights two questions:
+
+1. Does a model preserve differences in a perturbation response across cell contexts?
+2. Does it recover the supplied differentially expressed (DE) gene sets, or call far too many/few genes?
+
+It also reports MAE/RMSE and, optionally, compares the model with a supplied baseline. It is a teaching/research utility, not a validated biological assay or a replacement for a full benchmark such as `cell-eval2` or `scPertEval`.
+
+## Quick start
+
+Requires Python 3.10+ and has no third-party runtime dependencies.
+
+```powershell
+python -m pip install -e .
+cellcontextlens demo --out demo.html
+```
+
+Open `demo.html` in a browser. The demo uses synthetic values and says so in the report. It is only for demonstrating the workflow.
+
+## Make a report from your own predictions
+
+Prepare a JSON file with one entry per context/perturbation pair. `true_delta` and `pred_delta` must map the same gene IDs to observed and predicted changes on the same scale. For context diagnostics, include the same perturbation in at least two contexts.
+
+```json
+{
+  "title": "My perturbation predictions",
+  "description": "Held-out perturbations in two cell contexts; log-normalized delta expression.",
+  "entries": [
+    {
+      "context": "cell_type_A",
+      "perturbation": "GENE1_KO",
+      "true_delta": {"GENE1": -0.2, "GENE2": 0.8, "GENE3": 0.1},
+      "pred_delta": {"GENE1": -0.1, "GENE2": 0.6, "GENE3": 0.0},
+      "baseline_delta": {"GENE1": 0.0, "GENE2": 0.0, "GENE3": 0.0},
+      "true_de_genes": ["GENE2"],
+      "pred_de_genes": ["GENE2", "GENE3"]
+    },
+    {
+      "context": "cell_type_B",
+      "perturbation": "GENE1_KO",
+      "true_delta": {"GENE1": -0.1, "GENE2": 0.1, "GENE3": 0.9},
+      "pred_delta": {"GENE1": -0.1, "GENE2": 0.3, "GENE3": 0.5},
+      "baseline_delta": {"GENE1": 0.0, "GENE2": 0.0, "GENE3": 0.0},
+      "true_de_genes": ["GENE3"],
+      "pred_de_genes": ["GENE2", "GENE3"]
+    }
+  ]
+}
+```
+
+Run:
+
+```powershell
+cellcontextlens report predictions.json --out report.html
+```
+
+Without installing the command, use `python -m cellcontextlens report predictions.json --out report.html`.
+
+## Report definitions
+
+- **MAE / RMSE:** gene-level error between observed and predicted deltas.
+- **Context distance preserved:** for each perturbation measured in multiple contexts, calculate the RMS distance between each pair of observed response vectors and the same distance between predicted vectors. The displayed ratio is predicted distance divided by observed distance. Near 1 means similar overall spread; it does not mean the model predicted the correct direction.
+- **DE precision / recall / Jaccard:** overlap between the supplied observed and predicted DE gene lists. These depend on the DE-selection procedure and significance threshold used upstream.
+- **Baseline MAE:** shown only when `baseline_delta` is provided. Negative “model MAE − baseline MAE” favors the model.
+
+These summary values are diagnostics, not a single measure of biological validity. Use a predeclared held-out split, consistent normalization, replicate-aware estimates, and appropriate statistical tests for scientific claims.
+
+## Input rules
+
+- The root JSON object needs a non-empty `entries` list.
+- Each entry needs `context`, `perturbation`, `true_delta`, and `pred_delta`.
+- Delta objects map gene identifiers to finite numbers; genes must match within an entry.
+- `baseline_delta`, `true_de_genes`, and `pred_de_genes` are optional.
+- Context distances are calculated only for perturbations with matching gene sets in at least two contexts.
+
+## Roadmap
+
+- Read/write AnnData (`.h5ad`) through an optional Scanpy extra.
+- Add a data adapter for the Arc Virtual Cell Challenge format.
+- Compare against replicate/no-change and reference-transfer baselines.
+- Add uncertainty and calibration visualizations.
+- Publish example notebooks using public perturbation datasets.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
